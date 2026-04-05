@@ -45,8 +45,10 @@ export interface AlbumAggregate {
   readonly albumName: string;
   readonly artistName: string;
   readonly tracks: readonly TrackAggregate[];
+  readonly distinctTrackCount: number;
   readonly totalPlays: number;
   readonly totalMsPlayed: number;
+  readonly albumScore: number;
   readonly yearsActive: ReadonlySet<number>;
   readonly firstPlayed: string;
   readonly lastPlayed: string;

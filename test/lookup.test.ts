@@ -39,7 +39,7 @@ describe("buildPurchaseLinks", () => {
       collectionName: "Untrue",
       artistName: "Burial",
     });
-    expect(links.apple).toBe("https://music.apple.com/album/123");
+    expect(links.apple).toBe("https://music.apple.com/album/123?app=itunes");
     expect(links.artworkUrl).toBe("https://example.com/600x600bb.jpg");
   });
 });

@@ -1,5 +1,6 @@
 import "./style.css";
-import { parseStreamingFiles, filterMusicStreams } from "./parse";
+import type { StreamRecord, AlbumAggregate, TrackAggregate, SummaryStats, PurchaseData } from "./types";
+import { parseStreamingFiles, filterMusicStreams, filterRecordsByYearRange } from "./parse";
 import { aggregateTracks, aggregateAlbums, aggregateArtists } from "./aggregate";
 import { computeStats } from "./stats";
 import {
@@ -17,7 +18,6 @@ import {
   renderTrackList,
   addFileNames,
 } from "./render";
-import type { StreamRecord, AlbumAggregate, TrackAggregate, SummaryStats, PurchaseData } from "./types";
 
 // --- App state ---
 
@@ -29,12 +29,12 @@ let allAlbums: readonly AlbumAggregate[] = [];
 let stats: SummaryStats | null = null;
 let purchases: PurchaseData = loadPurchases();
 let currentView: "albums" | "tracks" = "albums";
-let currentYear: number | null = null;
+let yearRange: [number, number] | null = null;
 let filterUnpurchased = false;
 
 const app = document.getElementById("app")!;
 
-// --- Helpers ---
+// --- Year filtering via re-aggregation ---
 
 const allYears = (): readonly number[] => {
   const years = new Set<number>();
@@ -42,43 +42,43 @@ const allYears = (): readonly number[] => {
   return [...years].sort();
 };
 
-const filteredByYear = <T extends { readonly firstPlayed: string; readonly lastPlayed: string }>(
-  items: readonly T[],
-): readonly T[] => {
-  if (currentYear === null) return items;
-  // For year filtering, we need to re-aggregate from records of that year
-  // Simplified: filter items that have activity in that year
-  return items.filter((item) => {
-    const entity = item as unknown as { readonly yearsActive: ReadonlySet<number> };
-    if (entity.yearsActive) return entity.yearsActive.has(currentYear!);
-    const year = new Date(item.firstPlayed).getUTCFullYear();
-    return year <= currentYear! && new Date(item.lastPlayed).getUTCFullYear() >= currentYear!;
-  });
+const aggregatesForRange = (): { albums: readonly AlbumAggregate[]; tracks: readonly TrackAggregate[] } => {
+  if (yearRange === null) return { albums: allAlbums, tracks: allTracks };
+  const years = allYears();
+  const min = years[0];
+  const max = years[years.length - 1];
+  if (yearRange[0] === min && yearRange[1] === max) return { albums: allAlbums, tracks: allTracks };
+  const rangeRecords = filterRecordsByYearRange(allRecords, yearRange[0], yearRange[1]);
+  const tracks = aggregateTracks(rangeRecords);
+  const albums = aggregateAlbums(tracks);
+  return { albums, tracks };
 };
+
+// --- Render ---
 
 const rerender = (): void => {
   if (!stats) return;
 
   const years = allYears();
-  const filteredAlbums = filterUnpurchased
-    ? filteredByYear(allAlbums).filter((a) => !purchases.purchased.includes(a.albumKey))
-    : filteredByYear(allAlbums);
-  const filteredTracks = filteredByYear(allTracks);
+  const { albums, tracks } = aggregatesForRange();
+  const displayAlbums = filterUnpurchased
+    ? albums.filter((a) => !purchases.purchased.includes(a.albumKey))
+    : albums;
 
   app.innerHTML = "";
+  const viewState = { yearRange, selectedView: currentView, unpurchasedOnly: filterUnpurchased };
   const results = renderResults(
     stats,
-    filteredAlbums,
+    displayAlbums,
     purchases,
     handleTogglePurchase,
     handleExport,
     handleImport,
     years,
+    viewState,
   );
   app.append(results);
-
-  // Attach control listeners
-  bindControls(results, filteredAlbums, filteredTracks);
+  bindControls(results, displayAlbums, tracks);
 };
 
 const bindControls = (
@@ -95,22 +95,40 @@ const bindControls = (
     });
   });
 
-  const yearSelect = container.querySelector<HTMLSelectElement>(".year-filter");
-  yearSelect?.addEventListener("change", () => {
-    currentYear = yearSelect.value === "all" ? null : parseInt(yearSelect.value, 10);
-    rerender();
-  });
+  const sliderStart = container.querySelector<HTMLInputElement>(".year-range-start");
+  const sliderEnd = container.querySelector<HTMLInputElement>(".year-range-end");
+  const rangeLabel = container.querySelector<HTMLElement>(".year-range-label");
 
-  const unpurchasedCheck = container.querySelector<HTMLInputElement>("#filter-unpurchased");
-  if (unpurchasedCheck) {
-    unpurchasedCheck.checked = filterUnpurchased;
-    unpurchasedCheck.addEventListener("change", () => {
-      filterUnpurchased = unpurchasedCheck.checked;
+  const onSliderInput = (): void => {
+    if (!sliderStart || !sliderEnd) return;
+    let start = parseInt(sliderStart.value, 10);
+    let end = parseInt(sliderEnd.value, 10);
+    if (start > end) { [start, end] = [end, start]; }
+    const min = parseInt(sliderStart.min, 10);
+    const max = parseInt(sliderStart.max, 10);
+    yearRange = (start === min && end === max) ? null : [start, end];
+    if (rangeLabel) {
+      rangeLabel.textContent = start === min && end === max
+        ? "All Time" : start === end ? `${start}` : `${start} — ${end}`;
+    }
+  };
+
+  const onSliderChange = (): void => {
+    onSliderInput();
+    rerender();
+  };
+
+  sliderStart?.addEventListener("input", onSliderInput);
+  sliderEnd?.addEventListener("input", onSliderInput);
+  sliderStart?.addEventListener("change", onSliderChange);
+  sliderEnd?.addEventListener("change", onSliderChange);
+
+  container.querySelector<HTMLInputElement>("#filter-unpurchased")
+    ?.addEventListener("change", (e) => {
+      filterUnpurchased = (e.target as HTMLInputElement).checked;
       rerender();
     });
-  }
 
-  // Ensure correct list is showing
   if (currentView === "tracks") swapList(container, albums, tracks);
 };
 

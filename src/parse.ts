@@ -34,6 +34,15 @@ export const trackKey = (record: StreamRecord): string =>
   record.spotify_track_uri ??
   `${(record.master_metadata_album_artist_name ?? "").toLowerCase()}|||${(record.master_metadata_album_album_name ?? "").toLowerCase()}|||${(record.master_metadata_track_name ?? "").toLowerCase()}`;
 
+export const filterRecordsByYear = (records: readonly StreamRecord[], year: number): readonly StreamRecord[] =>
+  records.filter((r) => new Date(r.ts).getUTCFullYear() === year);
+
+export const filterRecordsByYearRange = (records: readonly StreamRecord[], startYear: number, endYear: number): readonly StreamRecord[] =>
+  records.filter((r) => {
+    const y = new Date(r.ts).getUTCFullYear();
+    return y >= startYear && y <= endYear;
+  });
+
 export const parseStreamingFiles = (jsons: readonly unknown[]): readonly StreamRecord[] =>
   jsons.flatMap((json) =>
     Array.isArray(json) ? (json as StreamRecord[]) : []

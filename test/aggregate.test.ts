@@ -44,6 +44,24 @@ describe("aggregateAlbums", () => {
     expect(albumX.totalPlays).toBe(6); // 4 + 2
   });
 
+  it("counts distinct tracks", () => {
+    const albumX = albums.find((a) => a.albumKey === "artist a|||album x")!;
+    expect(albumX.distinctTrackCount).toBe(2);
+  });
+
+  it("computes album score as geometric mean of tracks and plays", () => {
+    const albumX = albums.find((a) => a.albumKey === "artist a|||album x")!;
+    expect(albumX.albumScore).toBeCloseTo(Math.sqrt(2 * 6));
+  });
+
+  it("ranks multi-track album above single-track album with more plays", () => {
+    // Album X: 2 tracks, 6 plays -> score sqrt(12) ≈ 3.46
+    // Album Y: 1 track, 2 plays -> score sqrt(2) ≈ 1.41
+    const albumX = albums.find((a) => a.albumKey === "artist a|||album x")!;
+    const albumY = albums.find((a) => a.albumKey === "artist b|||album y")!;
+    expect(albumX.albumScore).toBeGreaterThan(albumY.albumScore);
+  });
+
   it("unions years across tracks", () => {
     const albumX = albums.find((a) => a.albumKey === "artist a|||album x")!;
     expect([...albumX.yearsActive].sort()).toEqual([2021, 2022, 2023, 2024]);

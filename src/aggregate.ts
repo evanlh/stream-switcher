@@ -90,13 +90,18 @@ export const aggregateAlbums = (tracks: readonly TrackAggregate[]): readonly Alb
     const years = new Set<number>();
     albumTracks.forEach((t) => t.yearsActive.forEach((y) => years.add(y)));
 
+    const distinctTrackCount = albumTracks.length;
+    const totalPlays = albumTracks.reduce((s, t) => s + t.totalPlays, 0);
+
     return {
       albumKey: key,
       albumName: mostFrequent(albumTracks.map((t) => t.albumName)),
       artistName: mostFrequent(albumTracks.map((t) => t.artistName)),
       tracks: albumTracks,
-      totalPlays: albumTracks.reduce((s, t) => s + t.totalPlays, 0),
+      distinctTrackCount,
+      totalPlays,
       totalMsPlayed: albumTracks.reduce((s, t) => s + t.totalMsPlayed, 0),
+      albumScore: Math.sqrt(distinctTrackCount * totalPlays),
       yearsActive: years,
       firstPlayed: albumTracks.reduce((a, t) => (t.firstPlayed < a ? t.firstPlayed : a), albumTracks[0].firstPlayed),
       lastPlayed: albumTracks.reduce((a, t) => (t.lastPlayed > a ? t.lastPlayed : a), albumTracks[0].lastPlayed),

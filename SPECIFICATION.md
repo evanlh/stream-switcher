@@ -149,10 +149,11 @@ Each row shows:
 - Album name
 - Artist name
 - Total plays
+- Distinct tracks played
 - Total listening time (formatted)
 - Years active (e.g., "2015-2024")
 
-Sorted by total plays descending.
+Sorted by **album score** descending: `sqrt(distinctTracksPlayed * totalPlays)` — the geometric mean of breadth (how many tracks from the album the user engaged with) and depth (total play count). This prevents albums with a single heavily-replayed track from outranking albums the user listened to broadly. An album with 8 tracks played 10× each (score 25.3) ranks above an album with 1 track played 100× (score 10.0).
 
 ### 6.3 Track View
 Each row shows:
@@ -163,7 +164,7 @@ Each row shows:
 - Total listening time
 - First/last played
 
-Sorted by total plays descending.
+Sorted by total plays descending (no breadth dimension for individual tracks).
 
 ### 6.4 Year Filtering
 When a year is selected:

@@ -2,6 +2,13 @@ import type { ITunesResult, PurchaseLinks } from "./types";
 
 const encode = (s: string): string => encodeURIComponent(s);
 
+const appendItunesApp = (url: string): string => {
+  const u = new URL(url);
+  u.searchParams.delete("uo");
+  u.searchParams.set("app", "itunes");
+  return u.toString();
+};
+
 export const qobuzUrl = (artist: string, album: string): string =>
   `https://www.qobuz.com/us-en/search?q=${encode(artist + " " + album)}`;
 
@@ -76,7 +83,9 @@ export const lookupAlbum = (artist: string, album: string): Promise<ITunesResult
 
 export const buildPurchaseLinks = (artist: string, album: string, itunes: ITunesResult | null): PurchaseLinks => ({
   qobuz: qobuzUrl(artist, album),
-  apple: itunes?.collectionViewUrl ?? null,
+  apple: itunes?.collectionViewUrl
+    ? appendItunesApp(itunes.collectionViewUrl)
+    : null,
   amazon: amazonUrl(artist, album),
   bandcamp: bandcampUrl(artist, album),
   artworkUrl: itunes?.artworkUrl100?.replace("100x100", "600x600") ?? null,

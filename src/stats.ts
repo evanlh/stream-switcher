@@ -64,6 +64,6 @@ export const formatMs = (ms: number): string => {
 };
 
 export const formatCurrency = (n: number): string =>
-  `$${n.toFixed(2)}`;
+  `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 export { ALBUM_PURCHASE_PRICE, MONTHLY_COST };

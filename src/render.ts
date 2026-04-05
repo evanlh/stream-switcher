@@ -16,13 +16,6 @@ const el = <K extends keyof HTMLElementTagNameMap>(
   return e;
 };
 
-const hashColor = (s: string): string => {
-  let h = 0;
-  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
-  const hue = Math.abs(h) % 360;
-  return `hsl(${hue}, 45%, 55%)`;
-};
-
 const yearsDisplay = (years: ReadonlySet<number>): string => {
   const sorted = [...years].sort();
   return sorted.length > 1 ? `${sorted[0]}-${sorted[sorted.length - 1]}` : `${sorted[0]}`;
@@ -38,11 +31,11 @@ export const renderLanding = (
 
   const header = el("header", { class: "header" }, [
     el("h1", {}, ["Stream Switcher"]),
-    el("p", { class: "subtitle" }, ["See what your Spotify streaming history really cost — and what owning your music could look like."]),
+    el("p", { class: "subtitle" }, ["See what your Spotify streaming history really costs artists — and start purchasing your favorite albums."]),
   ]);
 
   const steps = el("ol", { class: "steps" }, [
-    el("li", {}, ["Go to your Spotify Account Privacy page"]),
+    el("li", {}, ["Go to your ", el("a", { href: "https://www.spotify.com/account/privacy/", target: "_blank", rel: "noopener" }, ["Spotify Account Privacy"]), " page"]),
     el("li", {}, ["Request your Extended Streaming History"]),
     el("li", {}, ["Wait for the email (can take up to 30 days)"]),
     el("li", {}, ["Download and unzip the data package"]),
@@ -97,6 +90,12 @@ export const addFileNames = (container: HTMLElement, names: readonly string[]): 
 
 // --- Results ---
 
+export interface ViewState {
+  readonly yearRange: [number, number] | null;
+  readonly selectedView: "albums" | "tracks";
+  readonly unpurchasedOnly: boolean;
+}
+
 export const renderResults = (
   stats: SummaryStats,
   albums: readonly AlbumAggregate[],
@@ -105,6 +104,7 @@ export const renderResults = (
   onExport: () => void,
   onImport: (file: File) => void,
   years: readonly number[],
+  viewState: ViewState,
 ): HTMLElement => {
   const container = el("div", { class: "results" });
 
@@ -112,7 +112,7 @@ export const renderResults = (
     renderHeader(onExport, onImport),
     renderCallout(stats, purchases),
     renderStatsGrid(stats, purchases),
-    renderControls(years),
+    renderControls(years, viewState.yearRange, viewState.selectedView, viewState.unpurchasedOnly),
     renderAlbumList(albums, purchases, onTogglePurchase),
   );
 
@@ -222,24 +222,80 @@ const renderStatsGrid = (stats: SummaryStats, purchases: PurchaseData): HTMLElem
   return grid;
 };
 
-const renderControls = (years: readonly number[]): HTMLElement => {
-  const albumBtn = el("button", { class: "btn btn-toggle active", "data-view": "albums" }, ["Albums"]);
-  const trackBtn = el("button", { class: "btn btn-toggle", "data-view": "tracks" }, ["Tracks"]);
+const renderRangeLabel = (min: number, max: number, start: number, end: number): string =>
+  start === min && end === max ? "All Time" : start === end ? `${start}` : `${start} — ${end}`;
 
-  const yearSelect = el("select", { class: "year-filter" });
-  yearSelect.append(el("option", { value: "all" }, ["All Time"]));
-  for (const y of [...years].sort((a, b) => b - a)) {
-    yearSelect.append(el("option", { value: String(y) }, [String(y)]));
-  }
+const renderControls = (
+  years: readonly number[],
+  yearRange: [number, number] | null,
+  selectedView: "albums" | "tracks",
+  unpurchasedOnly: boolean,
+): HTMLElement => {
+  const albumBtn = el("button", { class: `btn btn-toggle${selectedView === "albums" ? " active" : ""}`, "data-view": "albums" }, ["Albums"]);
+  const trackBtn = el("button", { class: `btn btn-toggle${selectedView === "tracks" ? " active" : ""}`, "data-view": "tracks" }, ["Tracks"]);
 
-  const unpurchasedCheckbox = el("input", { type: "checkbox", id: "filter-unpurchased" });
+  const sorted = [...years].sort((a, b) => a - b);
+  const min = sorted[0] ?? 2020;
+  const max = sorted[sorted.length - 1] ?? 2025;
+  const [startVal, endVal] = yearRange ?? [min, max];
+
+  const label = el("span", { class: "year-range-label" }, [renderRangeLabel(min, max, startVal, endVal)]);
+
+  const sliderStart = el("input", {
+    type: "range", class: "year-range-input year-range-start",
+    min: String(min), max: String(max), step: "1", value: String(startVal),
+  });
+  const sliderEnd = el("input", {
+    type: "range", class: "year-range-input year-range-end",
+    min: String(min), max: String(max), step: "1", value: String(endVal),
+  });
+
+  const track = el("div", { class: "year-range-track" }, [sliderStart, sliderEnd]);
+  const slider = el("div", { class: "year-range-slider" }, [label, track]);
+
+  const unpurchasedCheckbox = el("input", { type: "checkbox", id: "filter-unpurchased", ...(unpurchasedOnly ? { checked: "" } : {}) });
   const unpurchasedLabel = el("label", { for: "filter-unpurchased", class: "filter-label" }, ["Show unpurchased only"]);
 
   return el("div", { class: "controls" }, [
     el("div", { class: "toggle-group" }, [albumBtn, trackBtn]),
-    yearSelect,
+    slider,
     el("div", { class: "filter-check" }, [unpurchasedCheckbox, unpurchasedLabel]),
   ]);
+};
+
+// --- Infinite scroll ---
+
+const BATCH_SIZE = 100;
+
+const infiniteScroll = <T>(
+  container: HTMLElement,
+  items: readonly T[],
+  renderItem: (item: T) => HTMLElement,
+): void => {
+  let loaded = 0;
+
+  const loadBatch = (): void => {
+    const end = Math.min(loaded + BATCH_SIZE, items.length);
+    for (let i = loaded; i < end; i++) {
+      container.append(renderItem(items[i]));
+    }
+    loaded = end;
+    if (loaded < items.length) {
+      container.append(sentinel);
+    }
+  };
+
+  const sentinel = el("div", { class: "scroll-sentinel" });
+
+  const observer = new IntersectionObserver((entries) => {
+    if (entries[0].isIntersecting) {
+      sentinel.remove();
+      loadBatch();
+    }
+  });
+
+  observer.observe(sentinel);
+  loadBatch();
 };
 
 // --- Album list ---
@@ -250,10 +306,8 @@ export const renderAlbumList = (
   onTogglePurchase: (albumKey: string) => void,
 ): HTMLElement => {
   const list = el("div", { class: "album-list", "data-list-type": "albums" });
-  const sorted = [...albums].sort((a, b) => b.totalPlays - a.totalPlays);
-  for (const album of sorted) {
-    list.append(renderAlbumRow(album, purchases, onTogglePurchase));
-  }
+  const sorted = [...albums].sort((a, b) => b.albumScore - a.albumScore);
+  infiniteScroll(list, sorted, (album) => renderAlbumRow(album, purchases, onTogglePurchase));
   return list;
 };
 
@@ -270,21 +324,16 @@ const renderAlbumRow = (
     onTogglePurchase(album.albumKey);
   });
 
-  const artwork = el("div", {
-    class: "artwork",
-    style: `background-color:${hashColor(album.albumKey)}`,
-    "data-album-key": album.albumKey,
-  });
-
   const row = el("div", { class: `album-row${purchased ? " purchased" : ""}`, "data-album-key": album.albumKey }, [
     checkbox,
-    artwork,
     el("div", { class: "album-info" }, [
-      el("div", { class: "album-name" }, [album.albumName]),
-      el("div", { class: "artist-name" }, [album.artistName]),
+      el("span", { class: "artist-name" }, [album.artistName]),
+      el("span", { class: "separator" }, [" — "]),
+      el("span", { class: "album-name" }, [album.albumName]),
     ]),
     el("div", { class: "album-meta" }, [
       el("span", { class: "plays" }, [`${album.totalPlays} plays`]),
+      el("span", { class: "tracks-count" }, [`${album.distinctTrackCount} tracks`]),
       el("span", { class: "time" }, [formatMs(album.totalMsPlayed)]),
       el("span", { class: "years" }, [yearsDisplay(album.yearsActive)]),
     ]),
@@ -314,17 +363,6 @@ const toggleExpanded = (row: HTMLElement, album: AlbumAggregate): void => {
     const links = buildPurchaseLinks(album.artistName, album.albumName, result);
     detail.innerHTML = "";
 
-    if (links.artworkUrl) {
-      const img = el("img", { src: links.artworkUrl, class: "album-artwork", alt: album.albumName });
-      const artworkEl = row.querySelector(".artwork") as HTMLElement;
-      if (artworkEl) {
-        artworkEl.style.backgroundImage = `url(${links.artworkUrl})`;
-        artworkEl.style.backgroundSize = "cover";
-        artworkEl.style.backgroundColor = "transparent";
-      }
-      detail.append(img);
-    }
-
     const linkList = el("div", { class: "purchase-links" });
     const addLink = (label: string, url: string | null) => {
       if (!url) return;
@@ -332,7 +370,7 @@ const toggleExpanded = (row: HTMLElement, album: AlbumAggregate): void => {
     };
 
     addLink("Qobuz", links.qobuz);
-    addLink("Apple Music", links.apple);
+    addLink("iTunes Store", links.apple);
     addLink("Amazon Music", links.amazon);
     addLink("Bandcamp", links.bandcamp);
     detail.append(linkList);
@@ -344,9 +382,7 @@ const toggleExpanded = (row: HTMLElement, album: AlbumAggregate): void => {
 export const renderTrackList = (tracks: readonly TrackAggregate[]): HTMLElement => {
   const list = el("div", { class: "track-list", "data-list-type": "tracks" });
   const sorted = [...tracks].sort((a, b) => b.totalPlays - a.totalPlays);
-  for (const track of sorted) {
-    list.append(renderTrackRow(track));
-  }
+  infiniteScroll(list, sorted, renderTrackRow);
   return list;
 };
 
@@ -354,8 +390,11 @@ const renderTrackRow = (track: TrackAggregate): HTMLElement =>
   el("div", { class: "track-row" }, [
     el("div", { class: "track-info" }, [
       el("div", { class: "track-name" }, [track.trackName]),
-      el("div", { class: "artist-name" }, [track.artistName]),
-      el("div", { class: "album-name-sub" }, [track.albumName]),
+      el("div", { class: "track-sub" }, [
+        el("span", { class: "artist-name" }, [track.artistName]),
+        el("span", { class: "separator" }, [" — "]),
+        el("span", { class: "album-name-sub" }, [track.albumName]),
+      ]),
     ]),
     el("div", { class: "track-meta" }, [
       el("span", { class: "plays" }, [`${track.totalPlays} plays`]),
