@@ -1,0 +1,459 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --bg: #0f0f0f;
+  --surface: #1a1a1a;
+  --surface-2: #242424;
+  --border: #333;
+  --text: #e0e0e0;
+  --text-dim: #888;
+  --accent: #6c9bff;
+  --accent-dim: #4a7ae0;
+  --green: #4caf50;
+  --purchased-bg: #1a2e1a;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+  min-height: 100vh;
+}
+
+#app {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+}
+
+/* --- Header --- */
+
+.header {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+.header h1 {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.subtitle {
+  color: var(--text-dim);
+  margin-top: 0.5rem;
+}
+
+/* --- Steps --- */
+
+.steps {
+  margin: 1.5rem 0;
+  padding-left: 1.5rem;
+  color: var(--text-dim);
+}
+
+.steps li {
+  margin-bottom: 0.25rem;
+}
+
+/* --- Drop zone --- */
+
+.drop-zone {
+  border: 2px dashed var(--border);
+  border-radius: 8px;
+  padding: 3rem 2rem;
+  text-align: center;
+  color: var(--text-dim);
+  transition: border-color 0.2s, background 0.2s;
+  cursor: pointer;
+}
+
+.drop-zone.drag-over {
+  border-color: var(--accent);
+  background: rgba(108, 155, 255, 0.05);
+}
+
+.file-list {
+  list-style: none;
+  margin-top: 1rem;
+  color: var(--text);
+  font-size: 0.875rem;
+}
+
+.file-list li {
+  padding: 0.15rem 0;
+}
+
+/* --- Buttons --- */
+
+.btn {
+  border: none;
+  border-radius: 6px;
+  padding: 0.6rem 1.2rem;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #000;
+  font-weight: 600;
+}
+
+.btn-primary:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.btn-primary:not(:disabled):hover {
+  background: var(--accent-dim);
+}
+
+.btn-secondary {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.btn-secondary:hover {
+  background: var(--border);
+}
+
+.btn-sm {
+  padding: 0.35rem 0.75rem;
+  font-size: 0.8rem;
+}
+
+.btn-row {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: center;
+  margin-top: 1rem;
+}
+
+.file-input {
+  display: none;
+}
+
+/* --- Privacy --- */
+
+.privacy {
+  text-align: center;
+  margin-top: 1.5rem;
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  font-style: italic;
+}
+
+/* --- Results header --- */
+
+.results-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+.results-header h1 {
+  font-size: 1.5rem;
+  color: var(--accent);
+}
+
+.purchase-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* --- Callout --- */
+
+.callout {
+  background: var(--surface);
+  border-left: 4px solid var(--accent);
+  border-radius: 6px;
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.callout p {
+  margin-bottom: 0.5rem;
+}
+
+.callout p:last-child {
+  margin-bottom: 0;
+}
+
+.purchase-progress-text {
+  color: var(--green);
+  font-weight: 500;
+}
+
+/* --- Stats grid --- */
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.stat-card {
+  background: var(--surface);
+  border-radius: 6px;
+  padding: 0.75rem 1rem;
+}
+
+.stat-label {
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.stat-value {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-top: 0.15rem;
+}
+
+/* --- Progress bar --- */
+
+.progress-section {
+  grid-column: 1 / -1;
+  background: var(--surface);
+  border-radius: 6px;
+  padding: 0.75rem 1rem;
+}
+
+.progress-label {
+  font-size: 0.85rem;
+  margin-bottom: 0.5rem;
+  color: var(--text-dim);
+}
+
+.progress-bar {
+  width: 100%;
+  height: 8px;
+  background: var(--surface-2);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--green);
+  border-radius: 4px;
+  transition: width 0.3s;
+}
+
+/* --- Controls --- */
+
+.controls {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+
+.toggle-group {
+  display: flex;
+  gap: 0;
+}
+
+.btn-toggle {
+  background: var(--surface-2);
+  color: var(--text-dim);
+  border-radius: 0;
+  border: 1px solid var(--border);
+  padding: 0.4rem 1rem;
+  font-size: 0.85rem;
+}
+
+.btn-toggle:first-child {
+  border-radius: 6px 0 0 6px;
+}
+
+.btn-toggle:last-child {
+  border-radius: 0 6px 6px 0;
+}
+
+.btn-toggle.active {
+  background: var(--accent);
+  color: #000;
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+.year-filter {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.85rem;
+}
+
+.filter-check {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.filter-label {
+  font-size: 0.85rem;
+  color: var(--text-dim);
+}
+
+/* --- Album list --- */
+
+.album-list,
+.track-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.album-row,
+.track-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.75rem;
+  background: var(--surface);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.15s;
+  flex-wrap: wrap;
+}
+
+.album-row:hover,
+.track-row:hover {
+  background: var(--surface-2);
+}
+
+.album-row.purchased {
+  background: var(--purchased-bg);
+}
+
+.album-row.expanded {
+  border-radius: 4px 4px 0 0;
+}
+
+.purchase-check {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--green);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.artwork {
+  width: 40px;
+  height: 40px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.album-info,
+.track-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.album-name,
+.track-name {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.artist-name {
+  font-size: 0.85rem;
+  color: var(--text-dim);
+}
+
+.album-name-sub {
+  font-size: 0.8rem;
+  color: var(--text-dim);
+}
+
+.album-meta,
+.track-meta {
+  display: flex;
+  gap: 1rem;
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  flex-shrink: 0;
+}
+
+/* --- Expanded detail --- */
+
+.expanded-detail {
+  width: 100%;
+  padding: 1rem;
+  background: var(--surface-2);
+  border-radius: 0 0 4px 4px;
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+}
+
+.loading {
+  color: var(--text-dim);
+  font-style: italic;
+}
+
+.album-artwork {
+  width: 120px;
+  height: 120px;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+.purchase-links {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.purchase-link {
+  color: var(--accent);
+  text-decoration: none;
+  font-size: 0.9rem;
+  padding: 0.3rem 0.6rem;
+  background: var(--surface);
+  border-radius: 4px;
+  transition: background 0.15s;
+}
+
+.purchase-link:hover {
+  background: var(--border);
+}
+
+/* --- Responsive --- */
+
+@media (max-width: 600px) {
+  .stats-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .album-meta,
+  .track-meta {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .results-header {
+    flex-direction: column;
+    gap: 0.75rem;
+    text-align: center;
+  }
+}
